@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>مساعدك أبو مفيد</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="manifest" href="data:application/json,{
+  &quot;name&quot;:&quot;مساعدك أبو مفيد&quot;,
+  &quot;short_name&quot;:&quot;أبو مفيد&quot;,
+  &quot;description&quot;:&quot;مساعد شخصي ذكي متعدد الأدوات: كتابة، صوت، صور&quot;,
+  &quot;start_url&quot;:&quot;.&quot;,
+  &quot;display&quot;:&quot;standalone&quot;,
+  &quot;background_color&quot;:&quot;#0b1220&quot;,
+  &quot;theme_color&quot;:&quot;#2563eb&quot;
+}">
+
+<style>
+:root{
+  --bg:#0b1220;--card:#111827;
+  --primary:#22c55e;--text:#fff
+}
+.light{
+  --bg:#f8fafc;--card:#fff;--text:#020617
+}
+body{margin:0;font-family:system-ui;background:var(--bg);color:var(--text)}
+header{
+background:linear-gradient(135deg,#22c55e,#16a34a);
+color:#fff;padding:16px;font-size:22px;
+display:flex;justify-content:space-between;align-items:center
+}
+.container{padding:16px;padding-bottom:80px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px}
+nav{
+position:fixed;bottom:0;left:0;right:0;
+display:flex;background:#020617;border-top:1px solid #334155
+}
+nav button{
+flex:1;padding:12px;border:none;
+background:none;color:#fff;font-size:14px
+}
+.hidden{display:none}
+textarea,input{
+width:100%;padding:14px;border-radius:14px;border:none;margin-bottom:10px
+}
+.action{
+background:var(--primary);color:#022c22;
+border:none;border-radius:16px;padding:14px;width:100%;font-size:16px
+}
+.output{
+background:#020617;color:#fff;
+padding:16px;border-radius:16px;
+min-height:120px;white-space:pre-wrap
+}
+.light .output{background:#e5e7eb;color:#020617}
+.msg{padding:10px;border-bottom:1px solid #334155;font-size:14px}
+.splash{
+position:fixed;inset:0;
+background:linear-gradient(135deg,#22c55e,#16a34a);
+display:flex;flex-direction:column;
+justify-content:center;align-items:center;
+color:#fff;font-size:26px;z-index:9999
+}
+</style>
+</head>
+
+<body>
+
+<div class="splash" id="splash">
+🤖 مساعدك أبو مفيد  
+<div style="font-size:14px;margin-top:10px">صديقك الذكي اليومي</div>
+</div>
+
+<header>
+🤖 مساعدك أبو مفيد
+<button onclick="toggleTheme()">🌙</button>
+</header>
+
+<div class="container">
+
+<!-- CHAT -->
+<div id="chat">
+<div class="card">
+<textarea id="textInput" placeholder="اسأل أبو مفيد..."></textarea>
+<button class="action" onclick="textAI()">📝 اسأل</button>
+
+<input type="file" accept="image/*" onchange="imageAI(this)">
+<button class="action" style="margin-top:8px" onclick="startRec()">🎤 تحدث</button>
+<button class="action" style="margin-top:8px;background:#ef4444;color:#fff" onclick="stopRec()">⏹️ إيقاف</button>
+</div>
+<div class="card output" id="output">أهلاً 👋 أنا أبو مفيد، كيف أساعدك؟</div>
+</div>
+
+<!-- HISTORY -->
+<div id="history" class="hidden">
+<div class="card" id="historyList"></div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings" class="hidden">
+<div class="card">
+<p>⚙️ الإعدادات</p>
+<button class="action" onclick="clearHistory()">🗑️ مسح السجل</button>
+</div>
+</div>
+
+</div>
+
+<nav>
+<button onclick="page('chat')">💬 محادثة</button>
+<button onclick="page('history')">📚 السجل</button>
+<button onclick="page('settings')">⚙️ إعدادات</button>
+</nav>
+
+<script>
+/* SPLASH */
+setTimeout(()=>splash.style.display="none",2000);
+
+/* THEME */
+function toggleTheme(){
+document.body.classList.toggle("light");
+localStorage.theme=document.body.className;
+}
+if(localStorage.theme){document.body.className=localStorage.theme}
+
+/* NAV */
+function page(p){
+["chat","history","settings"].forEach(i=>document.getElementById(i).classList.add("hidden"));
+document.getElementById(p).classList.remove("hidden");
+if(p==="history")loadHistory();
+}
+
+/* STORAGE */
+let chats=JSON.parse(localStorage.chats||"[]");
+function saveChat(t){chats.push(t);localStorage.chats=JSON.stringify(chats);}
+function loadHistory(){
+historyList.innerHTML=chats.map(c=>`<div class="msg">${c}</div>`).join("")||"لا يوجد سجل";
+}
+function clearHistory(){chats=[];localStorage.removeItem("chats");loadHistory();}
+
+/* TEXT AI */
+async function textAI(){
+if(!navigator.onLine){out("📴 لا يوجد اتصال");return;}
+out("⏳ أبو مفيد يفكر...");
+const r=await fetch(
+"https://USERNAME-my-ai-assistant.hf.space/run/predict",
+{method:"POST",headers:{"Content-Type":"application/json"},
+body:JSON.stringify({data:[textInput.value]})});
+const j=await r.json();
+out("🤖 "+j.data[0]);
+}
+
+/* IMAGE AI */
+async function imageAI(input){
+if(!navigator.onLine){out("📴 لا يوجد اتصال");return;}
+out("🖼️ أبو مفيد يحلل الصورة...");
+const file=input.files[0];
+const b64=await to64(file);
+const r=await fetch(
+"https://huggingface.co/spaces/Salesforce/blip-image-captioning/+/api/predict",
+{method:"POST",headers:{"Content-Type":"application/json"},
+body:JSON.stringify({data:[b64]})});
+const j=await r.json();
+out("🖼️ "+j.data[0]);
+}
+
+/* VOICE */
+let recorder,chunks=[];
+async function startRec(){
+const s=await navigator.mediaDevices.getUserMedia({audio:true});
+recorder=new MediaRecorder(s);chunks=[];
+recorder.ondataavailable=e=>chunks.push(e.data);
+recorder.start();out("🎤 أتكلم مع أبو مفيد...");
+}
+async function stopRec(){
+recorder.stop();
+recorder.onstop=async()=>{
+out("⏳ تحويل الصوت...");
+const b=new Blob(chunks,{type:"audio/wav"});
+const base64=await to64(b);
+const r=await fetch(
+"https://huggingface.co/spaces/openai/whisper/+/api/predict",
+{method:"POST",headers:{"Content-Type":"application/json"},
+body:JSON.stringify({data:[base64]})});
+const j=await r.json();
+out("🎙️ "+j.data[0]);
+};
+}
+
+function to64(f){
+return new Promise(r=>{
+const fr=new FileReader();
+fr.onload=()=>r(fr.result.split(",")[1]);
+fr.readAsDataURL(f);
+});
+}
+
+/* OUTPUT */
+function out(t){output.textContent=t;saveChat(t);}
+
+/* OFFLINE */
+if("serviceWorker"in navigator){
+navigator.serviceWorker.register(
+"data:text/javascript,self.addEventListener('fetch',e=>{})"
+);
+}
+</script>
+
+</body>
+</html>
